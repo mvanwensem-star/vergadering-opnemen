@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' https://login.microsoftonline.com https://graph.microsoft.com https://*.sharepoint.com https://*.svc.ms; frame-src https://login.microsoftonline.com; manifest-src 'self'; worker-src 'self'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Vergadering opnemen</title>
+<meta name="theme-color" content="#15110e">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Opnemen">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= HOOFDSCHERM ================= -->
+  <main id="view-main" class="view">
+    <header class="top">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1>Vergadering<br><em>opnemen</em></h1>
+      </div>
+      <button id="btn-settings" class="icon-btn" aria-label="Instellingen">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+      </button>
+    </header>
+
+    <section id="alarm" class="alarm" role="alert" hidden>
+      <div class="alarm-title" id="alarm-title">Opname gestopt</div>
+      <p id="alarm-text"></p>
+      <div class="alarm-actions">
+        <button id="alarm-resume" class="btn btn-light">Hervat opname</button>
+        <button id="alarm-finish" class="btn btn-ghost-light">Afronden</button>
+        <button id="alarm-dismiss" class="btn btn-ghost-light" hidden>Begrepen</button>
+      </div>
+    </section>
+
+    <section id="notice" class="notice" hidden>
+      <span id="notice-text"></span>
+      <button id="notice-close" class="notice-x" aria-label="Sluiten">&times;</button>
+    </section>
+
+    <section id="a2hs" class="notice soft" hidden>
+      <span>Tip: tik op <strong>Deel</strong> en dan <strong>Zet op beginscherm</strong>. Dan opent de app als een echte app, zonder Safari-balk.</span>
+      <button id="a2hs-close" class="notice-x" aria-label="Sluiten">&times;</button>
+    </section>
+
+    <section class="stage">
+      <label class="field" for="subject">
+        <span>Waar gaat de vergadering over?</span>
+        <input id="subject" type="text" inputmode="text" autocomplete="off" autocapitalize="sentences" maxlength="120" placeholder="Bijv. Aandeelhoudersoverleg Q1">
+      </label>
+
+      <div class="clock" aria-live="off">
+        <div id="state-label" class="state-label">Klaar om op te nemen</div>
+        <div id="timer" class="timer" role="timer">00:00:00</div>
+        <div id="heartbeat" class="heartbeat">&nbsp;</div>
+      </div>
+
+      <div class="rec-wrap">
+        <button id="btn-record" class="rec" aria-label="Start opname">
+          <span class="rec-ring"></span>
+          <span class="rec-core"></span>
+        </button>
+        <div id="rec-hint" class="rec-hint">Tik om te starten</div>
+      </div>
+
+      <ul class="vitals">
+        <li id="vital-wake"><i></i><span>Scherm blijft aan</span></li>
+        <li id="vital-store"><i></i><span>Opslag</span></li>
+      </ul>
+    </section>
+
+    <section id="upload-panel" class="panel" hidden>
+      <div class="panel-head">
+        <h2>Upload naar OneDrive</h2>
+        <span id="upload-pct" class="pct">0%</span>
+      </div>
+      <div id="upload-name" class="panel-sub"></div>
+      <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div id="upload-bar" class="bar-fill"></div></div>
+      <div id="upload-status" class="panel-status"></div>
+      <div class="panel-actions">
+        <button id="upload-retry" class="btn btn-primary" hidden>Opnieuw proberen</button>
+      </div>
+    </section>
+
+    <section class="list-sec">
+      <h2>Opnames op deze telefoon</h2>
+      <p id="list-empty" class="muted">Nog niets. Zodra je opneemt, staat het hier tot het veilig in OneDrive staat.</p>
+      <ul id="list" class="list"></ul>
+    </section>
+
+    <footer class="foot">
+      <span id="foot-text">Blijf in de app en laat je telefoon aan het lichtnet liggen.</span>
+    </footer>
+  </main>
+
+  <!-- ================= INSTELLINGEN ================= -->
+  <main id="view-settings" class="view" hidden>
+    <header class="top">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <h1><em>Instellingen</em></h1>
+      </div>
+      <button id="btn-back" class="btn btn-small">Klaar</button>
+    </header>
+
+    <section class="card">
+      <h2>Microsoft-account</h2>
+      <p class="muted small">Alleen je eigen OneDrive wordt gebruikt. Er gaat niets naar andere partijen.</p>
+      <label class="field" for="set-client">
+        <span>Client-ID (van de Entra-app)</span>
+        <input id="set-client" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="00000000-0000-0000-0000-000000000000">
+      </label>
+      <label class="field" for="set-tenant">
+        <span>Tenant</span>
+        <input id="set-tenant" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="organizations">
+      </label>
+      <label class="field" for="set-folder">
+        <span>Map in OneDrive</span>
+        <input id="set-folder" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+      </label>
+      <label class="switch" for="set-auto">
+        <input id="set-auto" type="checkbox">
+        <span class="switch-ui"></span>
+        <span class="switch-text">Automatisch uploaden na stoppen</span>
+      </label>
+      <div class="row">
+        <button id="set-save" class="btn btn-primary">Opslaan</button>
+      </div>
+      <p id="set-msg" class="msg" hidden></p>
+    </section>
+
+    <section class="card">
+      <h2>Inloggen</h2>
+      <div id="acct-line" class="acct">Niet ingelogd</div>
+      <div class="row">
+        <button id="set-signin" class="btn btn-primary">Inloggen met Microsoft</button>
+        <button id="set-signout" class="btn btn-ghost" hidden>Uitloggen</button>
+      </div>
+      <div class="row">
+        <button id="set-test" class="btn btn-ghost">Test verbinding en map</button>
+      </div>
+      <p id="test-msg" class="msg" hidden></p>
+      <p class="muted small">Redirect-URI voor je IT-beheerder:<br><code id="redirect-uri"></code></p>
+    </section>
+
+    <section class="card">
+      <h2>Over deze app</h2>
+      <ul class="facts">
+        <li><span>Opslag</span><b id="about-storage">-</b></li>
+        <li><span>Blijvend bewaard</span><b id="about-persist">-</b></li>
+        <li><span>Opnameformaat</span><b id="about-mime">-</b></li>
+        <li><span>Scherm wakker houden</span><b id="about-wake">-</b></li>
+        <li><span>Versie</span><b id="about-version">-</b></li>
+      </ul>
+    </section>
+  </main>
+</div>
+
+<dialog id="dlg" class="dlg">
+  <div id="dlg-form">
+    <h3 id="dlg-title"></h3>
+    <p id="dlg-text"></p>
+    <div class="dlg-actions">
+      <button id="dlg-cancel" class="btn btn-ghost" value="cancel"></button>
+      <button id="dlg-ok" class="btn btn-primary" value="ok"></button>
+    </div>
+  </div>
+</dialog>
+
+<script src="vendor/msal-browser.min.js"></script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
